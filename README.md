@@ -3,7 +3,7 @@ Senior honors thesis for Santa Clara University. A multi-criteria suitability as
 
 # Where Is California Farmland Most Suitable for Enhanced Basalt Weathering?
 
-A Python GIS analysis that scores California agricultural land for **enhanced rock weathering (ERW)** with crushed basalt, based on transport distance from basalt quarries, soil pH, and soil drainage class (with crop type as an additional layer).
+A Python GIS analysis that scores California agricultural land for **enhanced rock weathering (ERW)** with crushed basalt, based on four factors: transport distance from basalt quarries, soil pH, soil drainage class, and crop type.
 
 > ENVS117 Final Project · Victoria Romic
 
@@ -16,12 +16,13 @@ Enhanced rock weathering (ERW) is a carbon dioxide removal approach in which cru
 - **Transport distance:** hauling rock from quarry to field emits CO₂ and other pollutants, so closer is better.
 - **Soil pH:** low pH speeds up rock dissolution, but carbon capture specifically requires reaction with carbonic acid, so a near-neutral pH of around 6 to 7 is the target.
 - **Soil drainage:** soil should drain well, but still hold enough water for the rock to react with rainwater.
+- **Crop type:** crops differ in how well they suit ERW, so each crop type is scored on its benefit to crop suitability and its carbon dioxide removal (CDR) suitability.
 
-**Research question:** *Where in California is agricultural land most suitable for enhanced basalt weathering, based on transport distance, soil pH, and soil drainage class?*
+**Research question:** *Where in California is agricultural land most suitable for enhanced basalt weathering, based on transport distance, soil pH, soil drainage class, and crop type?*
 
 ## Approach
 
-Each factor is turned into a raster on a common **250 m grid** (California Albers, EPSG:3310), clipped to farmland, and reclassified onto a **1–5 suitability scale (5 = most suitable, 1 = unsuitable)**. The scores are then combined into an overall suitability raster.
+Each factor is turned into a raster on a common **250 m grid** (California Albers, EPSG:3310), clipped to farmland, and reclassified into suitability scores (distance, pH and drainage on a **1–5 scale, where 5 = most suitable and 1 = unsuitable**; crop type uses a weighted score, described below). The scores are then combined into an overall suitability raster.
 
 | Step | Output |
 |------|--------|
@@ -29,7 +30,7 @@ Each factor is turned into a raster on a common **250 m grid** (California Alber
 | 2. Distance from farmland to nearest quarry along highways | `farmland_distance_to_quarry_km_250m.tif` → `distance_score_5class.tif` |
 | 3. Soil pH (0–30 cm) | `ph_250m.tif` → `ph_score_5class.tif` |
 | 4. Soil drainage class | `drainage_250m.tif` → `drainage_score_5class.tif` |
-| 5. Crop type suitability (extension) | `crop_type_250m.tif`, `crop_score_250m.tif`, `crop_class_250m.tif` |
+| 5. Crop type suitability | `crop_type_250m.tif`, `crop_score_250m.tif`, `crop_class_250m.tif` |
 | 6. Overall suitability | `overall_suitability.tif`, `overall_suitability_5class.tif` |
 
 ## Methods
@@ -72,7 +73,7 @@ From the gSSURGO `component` table (`drainagecl`). Each map unit takes its **dom
 | Poorly drained | 2 | Marginally suitable |
 | Very poorly drained | 1 | Unsuitable |
 
-### 6. Crop type (extension)
+### 6. Crop type
 Uses the DWR Statewide Crop Mapping (2024 provisional; main-season crop class in `CLASS2`, following the DWR Modified Standard Land Use Legend). Urban, idle, and unclassified land are excluded. Each crop type gets a weighted score: **0.25 × Benefit to Crop Suitability + 0.75 × CDR Suitability**.
 
 | Crop type | Benefit | CDR | Total | Classification |
@@ -88,7 +89,7 @@ Uses the DWR Statewide Crop Mapping (2024 provisional; main-season crop class in
 | Pasture (incl. alfalfa) | TBD | TBD | TBD | TBD |
 
 ### 7. Overall suitability
-The overall raster is a weighted sum of the factor scores (currently **50% distance, 50% pH**), grouped into five classes (breaks at 1.8, 2.6, 3.4, 4.2). Drainage and crop type are built to the same grid and scale so they can be added to the weighting.
+The overall raster is a weighted sum of the factor scores, grouped into five classes. All four factor rasters share the same grid and farmland mask. In the current notebook the combination uses **50% distance, 50% pH** (class breaks at 1.8, 2.6, 3.4, 4.2); the final weighting will include drainage and crop type: *[add final weights, e.g. distance __%, pH __%, drainage __%, crop type __%]*. Crop scores (2.25–4.75) will be rescaled to the 1–5 range before they are combined.
 
 ## Results
 
@@ -97,6 +98,7 @@ The overall raster is a weighted sum of the factor scores (currently **50% dista
 <!-- ![Distance suitability](Outputs/distance_and_reclass_map.png) -->
 <!-- ![Soil pH](Outputs/ph_and_reclass_map.png) -->
 <!-- ![Soil drainage](Outputs/drainage_and_reclass_map.png) -->
+<!-- ![Crop type](Outputs/crop_type_and_reclass_map.png) -->
 <!-- ![Overall suitability](Outputs/overall_suitability.png) -->
 
 An interactive map of the suitability layers, quarries, and highways is exported to `Outputs/final_interactive_map.html`.
@@ -150,13 +152,9 @@ pip install geopandas pandas numpy rasterio shapely pyogrio scipy networkx \
 - **Equal-interval distance classes** depend on the observed minimum and maximum, so scores are relative to California's current quarry and highway layout.
 - **Drainage** uses the dominant component per map unit, which hides within-map-unit variability. pH is a component-weighted average over the top 30 cm only.
 - **Crop type is from 2024, farmland is from 2020**, so some farmland cells have no crop score. Pasture and alfalfa handling is a methodological choice that affects coverage.
-- Suitability weights (50/50 for distance and pH) are a simplifying assumption, not an empirically derived result.
+- The factor weights in the overall suitability score are a simplifying assumption, not an empirically derived result.
 - gSSURGO and Important Farmland are mapped at coarser scales than individual fields, so results are best read as a regional screening tool, not field-level guidance.
 
 ## Acknowledgments
 
 Data providers listed above. Some of the network-distance and raster-processing steps were developed with AI assistance.
-
-## License
-
-*Choose a license (for example, MIT) and add it here.*
